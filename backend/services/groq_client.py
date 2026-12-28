@@ -1,5 +1,9 @@
 import json
+import logging
+import math
 import re
+import time
+from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
 
@@ -7,6 +11,11 @@ import groq
 from groq import Groq
 
 from config import GROQ_API_KEY
+
+logger = logging.getLogger("docanalyzer.groq")
+
+# Per-minute limits clear within this; daily limits don't, and are reported to the user instead.
+MAX_RATE_LIMIT_WAIT = 60.0
 
 
 class LLMUnavailableError(Exception):
@@ -40,44 +49,81 @@ def _unique(models: list[str]) -> list[str]:
     return seen
 
 
+def _retry_after_seconds(err: groq.RateLimitError) -> float | None:
+    try:
+        return max(0.0, float(err.response.headers.get("retry-after", "")))
+    except ValueError:
+        return None
+
+
+def _log_failure(model: str, err: Exception) -> None:
+    if not isinstance(err, groq.APIStatusError):
+        logger.warning("Groq call failed: model=%s %s: %s", model, type(err).__name__, err)
+        return
+    headers = {k: v for k, v in err.response.headers.items() if "ratelimit" in k or "retry" in k}
+    logger.warning("Groq call failed: model=%s status=%s limits=%s error=%s", model, err.status_code, headers, str(err)[:600])
+
+
+def _rate_limit_message(err: groq.RateLimitError, retry_after: float | None) -> str:
+    # Groq names the limit in the error text, e.g. "... on tokens per minute (TPM): Limit 8000, Used ..."
+    match = re.search(r"\b((?:(?:input|output) )?(?:requests|tokens) per (?:minute|day))\b", str(err), flags=re.IGNORECASE)
+    limit = f" ({match.group(1).lower()})" if match else ""
+    if retry_after is None:
+        wait = "Please try again later."
+    elif retry_after < 90:
+        wait = f"Please try again in {max(1, math.ceil(retry_after))} seconds."
+    elif retry_after < 5400:
+        wait = f"Please try again in about {math.ceil(retry_after / 60)} minutes."
+    else:
+        wait = f"Please try again in about {math.ceil(retry_after / 3600)} hours."
+    return f"AI rate limit reached{limit}. {wait}"
+
+
+def _run_with_fallback(models: list[str], call: Callable[[str], Any]) -> tuple[Any, str]:
+    """Try each model in order; if a short rate limit blocked them, wait it out once and try again.
+
+    Raises groq.BadRequestError unchanged so callers can retry with different parameters.
+    """
+    for attempt in range(2):
+        last_err: Exception | None = None
+        limited: list[tuple[float | None, groq.RateLimitError]] = []
+        for model in _unique(models):
+            try:
+                return call(model), model
+            except Exception as err:  # noqa: BLE001
+                _log_failure(model, err)
+                last_err = err
+                if isinstance(err, groq.RateLimitError):
+                    limited.append((_retry_after_seconds(err), err))
+                if not _should_fall_back(err):
+                    if isinstance(err, groq.BadRequestError):
+                        raise
+                    break
+        if not limited:
+            break
+        retry_after, limit_err = min(limited, key=lambda item: math.inf if item[0] is None else item[0])
+        if attempt == 0 and retry_after is not None and retry_after <= MAX_RATE_LIMIT_WAIT:
+            logger.info("Rate limited; retrying in %.1fs", retry_after)
+            time.sleep(retry_after + 0.5)
+            continue
+        raise LLMUnavailableError(_rate_limit_message(limit_err, retry_after), 429) from limit_err
+    raise LLMUnavailableError(f"AI service error: {last_err}", 502) from last_err
+
+
 def chat_with_fallback(models: list[str], **kwargs: Any) -> tuple[Any, str]:
     """Run a chat completion, trying each model in order on rate limits or server errors.
 
     Returns (response, model_used).
     """
-    last_err: Exception | None = None
-    rate_limited = False
-    for model in _unique(models):
-        try:
-            return get_client().chat.completions.create(model=model, **kwargs), model
-        except Exception as err:  # noqa: BLE001
-            last_err = err
-            if isinstance(err, groq.RateLimitError):
-                rate_limited = True
-            if not _should_fall_back(err):
-                break
-    status = 429 if rate_limited else 502
-    raise LLMUnavailableError(f"All models failed. Last error: {last_err}", status) from last_err
+    return _run_with_fallback(models, lambda model: get_client().chat.completions.create(model=model, **kwargs))
 
 
 def transcribe_with_fallback(models: list[str], filename: str, audio: bytes, language: str | None) -> tuple[str, str]:
-    last_err: Exception | None = None
-    rate_limited = False
-    for model in _unique(models):
-        try:
-            params: dict[str, Any] = {"file": (filename, audio), "model": model, "response_format": "json"}
-            if language in ("ur", "en"):
-                params["language"] = language
-            result = get_client().audio.transcriptions.create(**params)
-            return (getattr(result, "text", "") or "").strip(), model
-        except Exception as err:  # noqa: BLE001
-            last_err = err
-            if isinstance(err, groq.RateLimitError):
-                rate_limited = True
-            if not _should_fall_back(err):
-                break
-    status = 429 if rate_limited else 502
-    raise LLMUnavailableError(f"Transcription failed. Last error: {last_err}", status) from last_err
+    params: dict[str, Any] = {"file": (filename, audio), "response_format": "json"}
+    if language in ("ur", "en"):
+        params["language"] = language
+    result, model = _run_with_fallback(models, lambda m: get_client().audio.transcriptions.create(model=m, **params))
+    return (getattr(result, "text", "") or "").strip(), model
 
 
 def parse_json(text: str | None) -> dict[str, Any]:

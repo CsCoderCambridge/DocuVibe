@@ -30,9 +30,9 @@
     "semantic_hash": "c440376865b6e684eaebe2a5cb5eb396"
   },
   "backend/main.py": {
-    "mtime": 1798470286.9548988,
-    "seen": 1798470399.7854197,
-    "ast_hash": "48f8071ca2b88f057dc9b91a4afed967",
+    "mtime": 1798471279.5524032,
+    "seen": 1798471331.9572954,
+    "ast_hash": "e7b44370c1b6bd9f8f778ff0ec047793",
     "semantic_hash": ""
   },
   "backend/services/__init__.py": {
@@ -42,10 +42,10 @@
     "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "backend/services/groq_client.py": {
-    "mtime": 1793437702.9358892,
-    "seen": 1793447664.8286169,
-    "ast_hash": "0cee47b1218fa6fee53eff42bcacc5e7",
-    "semantic_hash": "0cee47b1218fa6fee53eff42bcacc5e7"
+    "mtime": 1798471287.7650397,
+    "seen": 1798471331.9572954,
+    "ast_hash": "0d3ad95011888d8734bcb5da5f980b2c",
+    "semantic_hash": ""
   },
   "frontend/next.config.mjs": {
     "mtime": 1793439085.173314,

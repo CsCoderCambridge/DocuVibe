@@ -4,6 +4,7 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import Literal
 
+import groq
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -66,8 +67,9 @@ class ActionItemUpdate(BaseModel):
 
 def _llm_error(err: Exception) -> HTTPException:
     if isinstance(err, LLMUnavailableError):
-        msg = "AI rate limit reached, please retry in a minute." if err.status_code == 429 else f"AI service error: {err}"
-        return HTTPException(status_code=err.status_code, detail=msg)
+        return HTTPException(status_code=err.status_code, detail=str(err))
+    if isinstance(err, groq.BadRequestError):
+        return HTTPException(status_code=502, detail=f"AI service error: {err}")
     if isinstance(err, ValueError):
         return HTTPException(status_code=502, detail=f"AI returned an unreadable response: {err}")
     logger.exception("Unexpected error")
