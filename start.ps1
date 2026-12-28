@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Starts DocuVibe: FastAPI backend (port 8000), Next.js frontend (port 3000)
+  Starts DocAnalyzer: FastAPI backend (port 8000), Next.js frontend (port 3000)
   and the Graphify graph viewer (port 8765), then opens the app in the browser.
 
 .EXAMPLE
@@ -47,7 +47,7 @@ if (-not (Test-Path (Join-Path $Root ".env")) -and -not (Test-Path (Join-Path $B
     $missing += "No .env file found. Copy backend\.env.example to backend\.env and set GROQ_API_KEY."
 }
 if ($missing.Count -gt 0) {
-    Write-Host "DocuVibe cannot start yet:" -ForegroundColor Red
+    Write-Host "DocAnalyzer cannot start yet:" -ForegroundColor Red
     $missing | ForEach-Object { Write-Host "`n$_" -ForegroundColor Yellow }
     exit 1
 }
@@ -76,15 +76,15 @@ function Start-ServerWindow([string]$Title, [string]$WorkDir, [string]$Command) 
 }
 
 Write-Step "Starting backend on $BackendUrl"
-Start-ServerWindow "DocuVibe backend" $BackendDir "& '$VenvPython' -m uvicorn main:app --host 127.0.0.1 --port 8000"
+Start-ServerWindow "DocAnalyzer backend" $BackendDir "& '$VenvPython' -m uvicorn main:app --host 127.0.0.1 --port 8000"
 
 Write-Step "Starting frontend on $FrontendUrl"
-Start-ServerWindow "DocuVibe frontend" $FrontendDir "npm run dev"
+Start-ServerWindow "DocAnalyzer frontend" $FrontendDir "npm run dev"
 
 $graphStarted = $false
 if (Test-Path (Join-Path $GraphDir "graph.html")) {
     Write-Step "Starting graph viewer on $GraphUrl"
-    Start-ServerWindow "DocuVibe graph" $GraphDir "& '$VenvPython' -m http.server 8765 --bind 127.0.0.1"
+    Start-ServerWindow "DocAnalyzer graph" $GraphDir "& '$VenvPython' -m http.server 8765 --bind 127.0.0.1"
     $graphStarted = $true
 }
 
@@ -109,9 +109,9 @@ $frontendOk = Wait-ForUrl $FrontendUrl 180
 
 Write-Host ""
 if ($backendOk)  { Write-Host "Backend:  OK   $BackendUrl/docs" -ForegroundColor Green }
-else             { Write-Host "Backend:  did not respond. Check the 'DocuVibe backend' window for errors." -ForegroundColor Red }
+else             { Write-Host "Backend:  did not respond. Check the 'DocAnalyzer backend' window for errors." -ForegroundColor Red }
 if ($frontendOk) { Write-Host "Frontend: OK   $FrontendUrl" -ForegroundColor Green }
-else             { Write-Host "Frontend: did not respond. Check the 'DocuVibe frontend' window for errors." -ForegroundColor Red }
+else             { Write-Host "Frontend: did not respond. Check the 'DocAnalyzer frontend' window for errors." -ForegroundColor Red }
 if ($graphStarted) { Write-Host "Graph:         $GraphUrl" -ForegroundColor Green }
 
 if ($frontendOk) {

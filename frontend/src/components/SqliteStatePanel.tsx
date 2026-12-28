@@ -97,7 +97,7 @@ export default function SqliteStatePanel({ hasDocument, fields, actionItems, dra
     const url = URL.createObjectURL(new Blob([draft], { type: "text/markdown;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = "docuvibe-application.md";
+    a.download = "docanalyzer-application.md";
     a.click();
     URL.revokeObjectURL(url);
   };

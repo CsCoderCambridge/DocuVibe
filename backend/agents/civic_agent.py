@@ -94,7 +94,7 @@ def _system_prompt(doc: dict[str, Any], fields: list[dict[str, Any]], actions: l
         }
         for f in fields
     ]
-    return f"""You are DocuVibe, a friendly civic assistant helping a Pakistani citizen understand and complete an official document.
+    return f"""You are DocAnalyzer, a friendly civic assistant helping a Pakistani citizen understand and complete an official document.
 {lang_rule} Keep replies short (2-5 sentences) because they are read aloud.
 
 Current document (id={doc['id']}):

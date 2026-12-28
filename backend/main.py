@@ -16,18 +16,18 @@ from agents.vision_agent import run_vision_pipeline
 from services.groq_client import LLMUnavailableError
 
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("docuvibe")
+logger = logging.getLogger("docanalyzer")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     config.validate_config()
     db.init_db()
-    logger.info("DocuVibe ready. DB=%s uploads=%s", config.DB_PATH, config.UPLOAD_DIR)
+    logger.info("DocAnalyzer ready. DB=%s uploads=%s", config.DB_PATH, config.UPLOAD_DIR)
     yield
 
 
-app = FastAPI(title="DocuVibe Agent API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="DocAnalyzer Agent API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,

@@ -29,7 +29,7 @@ export default function TopBar({ visionModel, sttModel, reasoningModels, selecte
           <FileScan className="h-5 w-5 text-white" aria-hidden />
         </span>
         <div>
-          <h1 className="text-lg font-bold leading-tight">DocuVibe Agent</h1>
+          <h1 className="text-lg font-bold leading-tight">DocAnalyzer Agent</h1>
           <p className="text-xs text-white/75">Bilingual vision and voice civic assistant</p>
         </div>
         <span

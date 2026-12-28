@@ -24,7 +24,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(`${API_URL}${path}`, init);
   } catch {
-    throw new ApiError("Cannot reach the DocuVibe backend. Is it running on " + API_URL + "?", 0);
+    throw new ApiError("Cannot reach the DocAnalyzer backend. Is it running on " + API_URL + "?", 0);
   }
   if (!res.ok) {
     let detail = res.statusText;

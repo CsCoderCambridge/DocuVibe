@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DocuVibe Agent",
+  title: "DocAnalyzer Agent",
   description: "Bilingual self-correcting vision and voice civic action agent",
 };
 
