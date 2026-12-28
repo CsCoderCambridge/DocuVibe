@@ -70,6 +70,16 @@ DocuVibe/
 └── README.md
 ```
 
+## Quick start (Windows)
+
+After the one-time setup below, start everything with one command from the repo root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start.ps1
+```
+
+The script opens the backend, the frontend and the Graphify graph viewer in separate windows, waits until they respond, and opens http://localhost:3000 in your browser. The graph is at http://127.0.0.1:8765/graph.html. Close the three windows to stop the servers.
+
 ## Setup
 
 Requirements: Python 3.11+, Node.js 18+, a free [Groq API key](https://console.groq.com/keys), and Chrome or Edge for voice.
